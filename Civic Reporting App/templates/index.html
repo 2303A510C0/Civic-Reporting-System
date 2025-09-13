@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+
+{% block title %}Home - Civic Reporting App{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8">
+        <div class="jumbotron bg-primary text-white p-5 rounded mb-4">
+            <h1 class="display-4">Report Civic Issues</h1>
+            <p class="lead">Help improve your community by reporting issues that need attention.</p>
+            <a class="btn btn-light btn-lg" href="{{ url_for('submit_issue') }}" role="button">
+                <i class="fas fa-plus"></i> Report an Issue
+            </a>
+        </div>
+
+        <h3>Recent Issues</h3>
+        {% if issues %}
+            {% for issue in issues %}
+            <div class="card">
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-8">
+                            <h5 class="card-title">{{ issue.title }}</h5>
+                            <p class="text-muted small">Grievance ID: <strong>{{ issue.grievance_id }}</strong></p>
+                            <p class="card-text">{{ issue.description[:150] }}{% if issue.description|length > 150 %}...{% endif %}</p>
+                            {% if issue.voice_note_path %}
+                                <p class="text-muted small">
+                                    <i class="fas fa-microphone text-primary"></i> Voice note available
+                                </p>
+                            {% endif %}
+                            <p class="text-muted">
+                                <i class="fas fa-map-marker-alt"></i> {{ issue.location }}
+                                <span class="ms-3">
+                                    <i class="fas fa-tag"></i> {{ issue.category.replace('_', ' ').title() }}
+                                </span>
+                            </p>
+                        </div>
+                        <div class="col-md-4 text-end">
+                            {% if issue.photo_path %}
+                                <img src="{{ url_for('static', filename='uploads/' + issue.photo_path) }}" 
+                                     class="issue-image" alt="Issue photo">
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="mt-2">
+                        <span class="badge bg-{{ 'success' if issue.status == 'resolved' else 'warning' if issue.status == 'in_progress' else 'secondary' }} status-badge">
+                            {{ issue.status.replace('_', ' ').title() }}
+                        </span>
+                        <span class="badge bg-{{ 'danger' if issue.priority == 'high' else 'warning' if issue.priority == 'medium' else 'success' }} status-badge ms-1">
+                            {{ issue.priority.title() }} Priority
+                        </span>
+                        <small class="text-muted ms-2">
+                            {{ issue.created_at.strftime('%B %d, %Y') }}
+                        </small>
+                        <div class="mt-2">
+                            <a href="{{ url_for('view_issue', issue_id=issue.id) }}" class="btn btn-sm btn-outline-primary">
+                                <i class="fas fa-eye"></i> View Details
+                            </a>
+                            {% if issue.status == 'resolved' and not issue.citizen_satisfaction %}
+                                <a href="{{ url_for('issue_feedback', issue_id=issue.id) }}" class="btn btn-sm btn-success ms-1">
+                                    <i class="fas fa-star"></i> Rate
+                                </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="alert alert-info">
+                <i class="fas fa-info-circle"></i> No issues reported yet. Be the first to report an issue!
+            </div>
+        {% endif %}
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-info-circle"></i> How it Works</h5>
+            </div>
+            <div class="card-body">
+                <ol>
+                    <li><strong>Report:</strong> Submit an issue with photo and description</li>
+                    <li><strong>Review:</strong> Our team reviews and categorizes the issue</li>
+                    <li><strong>Action:</strong> Relevant department takes action</li>
+                    <li><strong>Update:</strong> Track progress and resolution</li>
+                </ol>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-phone"></i> Emergency Contacts</h5>
+            </div>
+            <div class="card-body">
+                <p><strong>Emergency:</strong> 7004060386 </p>
+                <p><strong>City Hall:</strong> (555) 123-4567</p>
+                <p><strong>Public Works:</strong> (555) 123-4568</p>
+                <p><strong>Water Department:</strong> (555) 123-4569</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+
+{% block title %}Feedback - Civic Reporting App{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">
+                <h3><i class="fas fa-star"></i> Rate Your Experience</h3>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info">
+                    <h5>Issue Details:</h5>
+                    <p><strong>Grievance ID:</strong> {{ issue.grievance_id }}</p>
+                    <p><strong>Title:</strong> {{ issue.title }}</p>
+                    <p><strong>Status:</strong> 
+                        <span class="badge bg-{{ 'success' if issue.status == 'resolved' else 'warning' if issue.status == 'in_progress' else 'secondary' }}">
+                            {{ issue.status.replace('_', ' ').title() }}
+                        </span>
+                    </p>
+                </div>
+
+                <form method="POST">
+                    {{ form.hidden_tag() }}
+                    
+                    <div class="mb-3">
+                        {{ form.rating.label(class="form-label") }}
+                        {{ form.rating(class="form-select") }}
+                        {% if form.rating.errors %}
+                            <div class="text-danger">
+                                {% for error in form.rating.errors %}
+                                    <small>{{ error }}</small>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-3">
+                        {{ form.comment.label(class="form-label") }}
+                        {{ form.comment(class="form-control", rows="4", placeholder="Tell us about your experience...") }}
+                        {% if form.comment.errors %}
+                            <div class="text-danger">
+                                {% for error in form.comment.errors %}
+                                    <small>{{ error }}</small>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="d-grid">
+                        {{ form.submit(class="btn btn-primary btn-lg") }}
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5><i class="fas fa-info-circle"></i> How Your Feedback Helps</h5>
+            </div>
+            <div class="card-body">
+                <ul class="mb-0">
+                    <li>Improves our response times and service quality</li>
+                    <li>Helps us prioritize issues better</li>
+                    <li>Identifies areas needing attention</li>
+                    <li>Makes our civic services more efficient</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

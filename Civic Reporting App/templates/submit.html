@@ -1,0 +1,286 @@
+{% extends "base.html" %}
+
+{% block title %}Report Issue - Civic Reporting App{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <h3><i class="fas fa-plus-circle"></i> Report a Civic Issue</h3>
+            </div>
+            <div class="card-body">
+                <form method="POST" enctype="multipart/form-data">
+                    {{ form.hidden_tag() }}
+                    
+                    <div class="mb-3">
+                        {{ form.title.label(class="form-label") }}
+                        {{ form.title(class="form-control") }}
+                        {% if form.title.errors %}
+                            <div class="text-danger">
+                                {% for error in form.title.errors %}
+                                    <small>{{ error }}</small>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-3">
+                        {{ form.description.label(class="form-label") }}
+                        <div class="input-group">
+                            {{ form.description(class="form-control", rows="4") }}
+                            <button class="btn btn-outline-secondary" type="button" id="voiceBtn">
+                                <i class="fas fa-microphone"></i> Voice Input
+                            </button>
+                        </div>
+                        <div id="voiceStatus" class="mt-2"></div>
+                        {% if form.description.errors %}
+                            <div class="text-danger">
+                                {% for error in form.description.errors %}
+                                    <small>{{ error }}</small>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                {{ form.category.label(class="form-label") }}
+                                {{ form.category(class="form-select") }}
+                                {% if form.category.errors %}
+                                    <div class="text-danger">
+                                        {% for error in form.category.errors %}
+                                            <small>{{ error }}</small>
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                {{ form.priority.label(class="form-label") }}
+                                {{ form.priority(class="form-select") }}
+                                {% if form.priority.errors %}
+                                    <div class="text-danger">
+                                        {% for error in form.priority.errors %}
+                                            <small>{{ error }}</small>
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        {{ form.location.label(class="form-label") }}
+                        <div class="input-group">
+                            {{ form.location(class="form-control") }}
+                            <button class="btn btn-outline-secondary" type="button" id="getLocation">
+                                <i class="fas fa-map-marker-alt"></i> Use Current Location
+                            </button>
+                        </div>
+                        {{ form.coordinates(class="form-control d-none") }}
+                        {% if form.location.errors %}
+                            <div class="text-danger">
+                                {% for error in form.location.errors %}
+                                    <small>{{ error }}</small>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-3">
+                        {{ form.photo.label(class="form-label") }}
+                        {{ form.photo(class="form-control") }}
+                        <div class="form-text">Upload a photo of the issue (JPG, PNG, GIF - Max 16MB)</div>
+                        {% if form.photo.errors %}
+                            <div class="text-danger">
+                                {% for error in form.photo.errors %}
+                                    <small>{{ error }}</small>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-3">
+                        {{ form.voice_note.label(class="form-label") }}
+                        {{ form.voice_note(class="form-control") }}
+                        <div class="form-text">Upload a voice note describing the issue (MP3, WAV, OGG)</div>
+                        {% if form.voice_note.errors %}
+                            <div class="text-danger">
+                                {% for error in form.voice_note.errors %}
+                                    <small>{{ error }}</small>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="d-grid">
+                        {{ form.submit(class="btn btn-primary btn-lg") }}
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5><i class="fas fa-lightbulb"></i> Tips for Better Reports</h5>
+            </div>
+            <div class="card-body">
+                <ul class="mb-0">
+                    <li>Take clear, well-lit photos of the issue</li>
+                    <li>Provide specific location details</li>
+                    <li>Describe the issue in detail</li>
+                    <li>Include any safety concerns</li>
+                    <li>Mention if the issue affects multiple people</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Voice Input Functionality
+let recognition = null;
+let isRecording = false;
+
+function initSpeechRecognition() {
+    if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        recognition = new SpeechRecognition();
+        
+        recognition.continuous = false;
+        recognition.interimResults = false;
+        recognition.lang = 'en-IN';
+        
+        recognition.onresult = function(event) {
+            const transcript = event.results[0][0].transcript;
+            document.getElementById('description').value = transcript;
+            updateVoiceStatus('Voice input completed successfully!', 'success');
+        };
+        
+        recognition.onerror = function(event) {
+            updateVoiceStatus(`Voice input error: ${event.error}`, 'danger');
+        };
+        
+        recognition.onend = function() {
+            isRecording = false;
+            updateVoiceButton();
+        };
+    }
+}
+
+function startVoiceRecording() {
+    if (recognition && !isRecording) {
+        recognition.start();
+        isRecording = true;
+        updateVoiceStatus('Listening... Speak now', 'info');
+        updateVoiceButton();
+    }
+}
+
+function updateVoiceStatus(message, type) {
+    const statusDiv = document.getElementById('voiceStatus');
+    statusDiv.innerHTML = `<div class="alert alert-${type} alert-sm">${message}</div>`;
+}
+
+function updateVoiceButton() {
+    const button = document.getElementById('voiceBtn');
+    if (isRecording) {
+        button.innerHTML = '<i class="fas fa-stop"></i> Stop Recording';
+        button.className = 'btn btn-danger';
+    } else {
+        button.innerHTML = '<i class="fas fa-microphone"></i> Voice Input';
+        button.className = 'btn btn-outline-secondary';
+    }
+}
+
+// Enhanced Location Functionality
+function getCurrentLocation() {
+    if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(function(position) {
+            const lat = position.coords.latitude;
+            const lng = position.coords.longitude;
+            
+            // Store coordinates in hidden field
+            document.getElementById('coordinates').value = `${lat}, ${lng}`;
+            
+            // Try to get address from coordinates (reverse geocoding)
+            fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=en`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.locality) {
+                        document.getElementById('location').value = `${data.locality}, ${data.city || data.principalSubdivision || ''}`;
+                    } else {
+                        document.getElementById('location').value = `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+                    }
+                })
+                .catch(() => {
+                    document.getElementById('location').value = `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+                });
+        }, function(error) {
+            alert('Unable to get your location. Please enter it manually.');
+        });
+    } else {
+        alert('Geolocation is not supported by this browser.');
+    }
+}
+
+// Auto-categorization on input
+function autoCategorize() {
+    const title = document.getElementById('title').value;
+    const description = document.getElementById('description').value;
+    
+    if (title && description && title.length > 5 && description.length > 10) {
+        const text = (title + ' ' + description).toLowerCase();
+        
+        // Simple keyword-based categorization
+        const keywords = {
+            'road': ['pothole', 'road', 'street', 'highway', 'asphalt', 'crack', 'traffic', 'signal'],
+            'water': ['water', 'pipe', 'leak', 'supply', 'drain', 'sewer', 'flood', 'overflow'],
+            'electricity': ['power', 'electricity', 'light', 'lamp', 'pole', 'outage', 'blackout'],
+            'waste': ['garbage', 'waste', 'trash', 'dump', 'collection', 'bin', 'sanitation']
+        };
+        
+        let bestCategory = 'other';
+        let maxScore = 0;
+        
+        for (const [category, categoryKeywords] of Object.entries(keywords)) {
+            const score = categoryKeywords.filter(keyword => text.includes(keyword)).length;
+            if (score > maxScore) {
+                maxScore = score;
+                bestCategory = category;
+            }
+        }
+        
+        if (maxScore > 0) {
+            document.getElementById('category').value = bestCategory;
+        }
+    }
+}
+
+// Initialize when page loads
+document.addEventListener('DOMContentLoaded', function() {
+    initSpeechRecognition();
+    
+    // Location button
+    document.getElementById('getLocation').addEventListener('click', getCurrentLocation);
+    
+    // Voice button
+    document.getElementById('voiceBtn').addEventListener('click', function() {
+        if (isRecording) {
+            recognition.stop();
+        } else {
+            startVoiceRecording();
+        }
+    });
+    
+    // Auto-categorization on input
+    document.getElementById('title').addEventListener('input', autoCategorize);
+    document.getElementById('description').addEventListener('input', autoCategorize);
+});
+</script>
+{% endblock %}

@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+
+{% block title %}Issue Details - Civic Reporting App{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <h3><i class="fas fa-clipboard-list"></i> Issue Details</h3>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-8">
+                        <h4>{{ issue.title }}</h4>
+                        <p class="text-muted">Grievance ID: <strong>{{ issue.grievance_id }}</strong></p>
+                        
+                        <div class="mb-3">
+                            <h6>Description:</h6>
+                            <p>{{ issue.description }}</p>
+                        </div>
+                        
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <h6>Location:</h6>
+                                <p><i class="fas fa-map-marker-alt"></i> {{ issue.location }}</p>
+                            </div>
+                            <div class="col-md-6">
+                                <h6>Category:</h6>
+                                <p><span class="badge bg-secondary">{{ issue.category.replace('_', ' ').title() }}</span></p>
+                            </div>
+                        </div>
+                        
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <h6>Status:</h6>
+                                <p>
+                                    <span class="badge bg-{{ 'success' if issue.status == 'resolved' else 'warning' if issue.status == 'in_progress' else 'danger' if issue.status == 'escalated' else 'secondary' }}">
+                                        {{ issue.status.replace('_', ' ').title() }}
+                                    </span>
+                                    {% if issue.escalation_level > 1 %}
+                                        <span class="badge bg-danger">Level {{ issue.escalation_level }}</span>
+                                    {% endif %}
+                                </p>
+                            </div>
+                            <div class="col-md-6">
+                                <h6>Priority:</h6>
+                                <p>
+                                    <span class="badge bg-{{ 'danger' if issue.priority == 'high' else 'warning' if issue.priority == 'medium' else 'success' }}">
+                                        {{ issue.priority.title() }}
+                                    </span>
+                                </p>
+                            </div>
+                        </div>
+                        
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <h6>Department:</h6>
+                                <p>{{ issue.department }}</p>
+                            </div>
+                            <div class="col-md-6">
+                                <h6>Created:</h6>
+                                <p>{{ issue.created_at.strftime('%B %d, %Y at %I:%M %p') }}</p>
+                            </div>
+                        </div>
+                        
+                        {% if issue.updated_at != issue.created_at %}
+                        <div class="mb-3">
+                            <h6>Last Updated:</h6>
+                            <p>{{ issue.updated_at.strftime('%B %d, %Y at %I:%M %p') }}</p>
+                        </div>
+                        {% endif %}
+                        
+                        {% if issue.resolution_time %}
+                        <div class="mb-3">
+                            <h6>Resolution Time:</h6>
+                            <p>{{ issue.resolution_time }} hours</p>
+                        </div>
+                        {% endif %}
+                        
+                        {% if issue.citizen_satisfaction %}
+                        <div class="mb-3">
+                            <h6>Citizen Rating:</h6>
+                            <p>
+                                {% for i in range(1, 6) %}
+                                    <i class="fas fa-star {{ 'text-warning' if i <= issue.citizen_satisfaction else 'text-muted' }}"></i>
+                                {% endfor %}
+                                ({{ issue.citizen_satisfaction }}/5)
+                            </p>
+                        </div>
+                        {% endif %}
+                        
+                        {% if issue.feedback %}
+                        <div class="mb-3">
+                            <h6>Citizen Feedback:</h6>
+                            <p class="fst-italic">"{{ issue.feedback }}"</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="col-md-4">
+                        {% if issue.photo_path %}
+                            <div class="mb-3">
+                                <h6>Photo:</h6>
+                                <img src="{{ url_for('static', filename='uploads/' + issue.photo_path) }}" 
+                                     class="img-fluid rounded" alt="Issue photo">
+                            </div>
+                        {% endif %}
+                        
+                        {% if issue.voice_note_path %}
+                            <div class="mb-3">
+                                <h6>Voice Note:</h6>
+                                <audio controls class="w-100">
+                                    <source src="{{ url_for('static', filename='uploads/voice/' + issue.voice_note_path) }}" type="audio/mpeg">
+                                    Your browser does not support the audio element.
+                                </audio>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <div class="mt-4">
+                    {% if issue.status == 'resolved' and not issue.citizen_satisfaction %}
+                        <a href="{{ url_for('issue_feedback', issue_id=issue.id) }}" class="btn btn-success">
+                            <i class="fas fa-star"></i> Rate Your Experience
+                        </a>
+                    {% endif %}
+                    
+                    {% if current_user.is_authenticated and current_user.role == 'admin' %}
+                        <button class="btn btn-danger ms-2" onclick="escalateIssue({{ issue.id }})">
+                            <i class="fas fa-exclamation-triangle"></i> Escalate
+                        </button>
+                    {% endif %}
+                    
+                    <a href="{{ url_for('index') }}" class="btn btn-outline-secondary ms-2">
+                        <i class="fas fa-arrow-left"></i> Back to Home
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function escalateIssue(issueId) {
+    if (confirm('Are you sure you want to escalate this issue?')) {
+        fetch(`/api/escalate/${issueId}`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert(data.message);
+                location.reload();
+            } else {
+                alert('Error: ' + data.error);
+            }
+        })
+        .catch(error => {
+            alert('Error escalating issue: ' + error);
+        });
+    }
+}
+</script>
+{% endblock %}

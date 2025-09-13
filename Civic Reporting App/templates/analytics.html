@@ -1,0 +1,239 @@
+{% extends "base.html" %}
+
+{% block title %}Analytics Dashboard - Civic Reporting App{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="fas fa-chart-bar"></i> Analytics Dashboard</h2>
+    <div>
+        <a href="{{ url_for('dashboard') }}" class="btn btn-outline-primary">
+            <i class="fas fa-tachometer-alt"></i> Back to Dashboard
+        </a>
+    </div>
+</div>
+
+<!-- Overview Statistics -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card stats-card">
+            <div class="card-body text-center">
+                <h3>{{ total_issues }}</h3>
+                <p class="mb-0">Total Issues</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-success text-white">
+            <div class="card-body text-center">
+                <h3>{{ resolved_issues }}</h3>
+                <p class="mb-0">Resolved</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-warning text-white">
+            <div class="card-body text-center">
+                <h3>{{ in_progress_issues }}</h3>
+                <p class="mb-0">In Progress</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-danger text-white">
+            <div class="card-body text-center">
+                <h3>{{ escalated_issues }}</h3>
+                <p class="mb-0">Escalated</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card bg-info text-white">
+            <div class="card-body text-center">
+                <h3>{{ resolution_rate }}%</h3>
+                <p class="mb-0">Resolution Rate</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card bg-primary text-white">
+            <div class="card-body text-center">
+                <h3>{{ avg_satisfaction }}/5</h3>
+                <p class="mb-0">Avg Satisfaction ({{ total_feedback }} reviews)</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Category Performance -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-chart-pie"></i> Category Performance</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Category</th>
+                                <th>Total Issues</th>
+                                <th>Resolved</th>
+                                <th>Resolution Rate</th>
+                                <th>Avg Response Time</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for stat in category_stats %}
+                            <tr>
+                                <td>
+                                    <span class="badge bg-secondary">{{ stat[0].replace('_', ' ').title() }}</span>
+                                </td>
+                                <td>{{ stat[1] }}</td>
+                                <td>{{ stat[2] }}</td>
+                                <td>
+                                    {% set rate = (stat[2] / stat[1] * 100) if stat[1] > 0 else 0 %}
+                                    <span class="badge bg-{{ 'success' if rate > 80 else 'warning' if rate > 60 else 'danger' }}">
+                                        {{ "%.1f"|format(rate) }}%
+                                    </span>
+                                </td>
+                                <td>
+                                    {% if stat[3] %}
+                                        {{ "%.1f"|format(stat[3]) }} hours
+                                    {% else %}
+                                        N/A
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Department Performance -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-building"></i> Department Performance</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Department</th>
+                                <th>Total Issues</th>
+                                <th>Resolved</th>
+                                <th>Resolution Rate</th>
+                                <th>Avg Response Time</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for stat in dept_stats %}
+                            <tr>
+                                <td>{{ stat[0] }}</td>
+                                <td>{{ stat[1] }}</td>
+                                <td>{{ stat[2] }}</td>
+                                <td>
+                                    {% set rate = (stat[2] / stat[1] * 100) if stat[1] > 0 else 0 %}
+                                    <span class="badge bg-{{ 'success' if rate > 80 else 'warning' if rate > 60 else 'danger' }}">
+                                        {{ "%.1f"|format(rate) }}%
+                                    </span>
+                                </td>
+                                <td>
+                                    {% if stat[3] %}
+                                        {{ "%.1f"|format(stat[3]) }} hours
+                                    {% else %}
+                                        N/A
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Priority Analysis -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-exclamation-triangle"></i> Priority Analysis</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    {% for stat in priority_stats %}
+                    <div class="col-md-3">
+                        <div class="text-center">
+                            <h4 class="text-{{ 'danger' if stat[0] == 'high' else 'warning' if stat[0] == 'medium' else 'success' }}">
+                                {{ stat[1] }}
+                            </h4>
+                            <p class="text-muted">{{ stat[0].title() }} Priority</p>
+                            {% if stat[2] %}
+                                <small class="text-muted">{{ "%.1f"|format(stat[2]) }}h avg response</small>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Trends -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-chart-line"></i> Recent Trends (Last 30 Days)</h5>
+            </div>
+            <div class="card-body">
+                {% if recent_trends %}
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Issues Reported</th>
+                                <th>Resolved</th>
+                                <th>Resolution Rate</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for trend in recent_trends[-7:] %}
+                            <tr>
+                                <td>{{ trend[0] }}</td>
+                                <td>{{ trend[1] }}</td>
+                                <td>{{ trend[2] }}</td>
+                                <td>
+                                    {% set rate = (trend[2] / trend[1] * 100) if trend[1] > 0 else 0 %}
+                                    <span class="badge bg-{{ 'success' if rate > 80 else 'warning' if rate > 60 else 'danger' }}">
+                                        {{ "%.1f"|format(rate) }}%
+                                    </span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted">No data available for the last 30 days.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
